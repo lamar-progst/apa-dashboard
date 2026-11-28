@@ -92,7 +92,7 @@
 <script>
 (()=>{'use strict';
 const root=document.documentElement,themeButton=document.getElementById('themeToggle');function setTheme(mode){root.dataset.theme=mode;const dark=mode==='dark';document.getElementById('themeIcon').textContent=dark?'☀':'☾';document.getElementById('themeLabel').textContent=dark?'Light mode':'Dark mode';document.getElementById('themeColor').content=dark?'#0b1220':'#eef2f8';try{localStorage.setItem('tradesbyjay-theme',mode)}catch(e){}}let savedTheme='light';try{savedTheme=localStorage.getItem('tradesbyjay-theme')||'light'}catch(e){}setTheme(savedTheme);themeButton.addEventListener('click',()=>setTheme(root.dataset.theme==='dark'?'light':'dark'));
-const FEEDS=['./state.json','https://raw.githubusercontent.com/lamar-progst/apa-dashboard/main/state.json'];let snapshot=null,selected='',filter='ALL',knownSignals=new Set();
+const FEEDS=['https://raw.githubusercontent.com/lamar-progst/apa-dashboard/main/state.json','./state.json'];let snapshot=null,selected='',filter='ALL',knownSignals=new Set();
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=v=>v===null||v===undefined||v===''?null:Number(v),fmt=v=>{const x=n(v);return x===null||!Number.isFinite(x)?'—':x.toLocaleString(undefined,{maximumFractionDigits:6})};
 const stage=m=>String(m?.setup_status||m?.stage||'WATCH').toUpperCase(),side=m=>{const s=String(m?.side||'').toUpperCase();return ['BUY','SELL'].includes(s)?s:'WAIT'},bias=m=>String(m?.h4_direction||m?.bias||'NOT PROVIDED').toUpperCase();
