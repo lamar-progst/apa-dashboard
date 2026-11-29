@@ -95,12 +95,12 @@ function renderTop(){
 function renderPriority(){
  const m=markets().find(x=>x.symbol===selected)||choose();
  if(!m){setText('priorityName','No market data');return}
- selected=m.symbol;const p=poi(m)||{},s=side(m),story=m.story||m.storyline||[];
+ selected=m.symbol;const p=poi(m)||{},s=side(m),story=m.story||m.storyline||[],storyCheck=checks(m).find(x=>String(x.name||'').includes('MONTHLY'))||null,inv=(m.invalidation_zones||[])[0]||{};
  setText('prioritySymbol',m.symbol);setText('priorityName',m.name||m.symbol);setText('priorityPrice',fmt(m.price));
  setText('prioritySide',s);$('prioritySide').className='side '+(s==='SELL'?'sell':s==='BUY'?'':'wait');
  setText('stage',m.stage_label||m.stage||'WATCH');setText('waiting',waitText(m));
- setText('story',Array.isArray(story)?story.map(x=>typeof x==='number'?(x>0?'BULL':'BEAR'):'').filter(Boolean).join(' / ')||bias(m):String(story||bias(m)));
- setText('poiSource',p.source||m.poi_timeframe||'Waiting');setText('keyLevel',fmt(p.price??m.key_level));
+ setText('story',Array.isArray(story)?story.map(x=>typeof x==='number'?(x>0?'BULL':'BEAR'):'').filter(Boolean).join(' / ')||storyCheck?.detail||bias(m):String(story||storyCheck?.detail||bias(m)));
+ setText('poiSource',p.source||m.poi_timeframe||inv.tf||'Waiting');setText('keyLevel',fmt(p.price??m.key_level??inv.level));
  const inv=m.invalidation_zones?.[0];setText('invalidation',fmt(inv?.invalidation_point??inv?.level??p.price??m.key_level));
  const cs=checks(m);$('checks').innerHTML=cs.length?cs.map(c=>{const pass=String(c.status).toUpperCase()==='PASS';return '<div class="check '+(pass?'pass':'')+'"><i class="dot"></i><div><b>'+esc(c.name)+' · '+esc(c.status)+'</b><p>'+esc(c.detail||'')+'</p></div></div>'}).join(''):'<div class="empty">No checklist details published.</div>';
 }
