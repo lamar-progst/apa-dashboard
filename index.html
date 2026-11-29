@@ -105,10 +105,12 @@ function renderTop(){
  setText('confirmed',signals().filter(x=>String(x.status||'').toUpperCase()==='CONFIRMED').length);
  const stamp=Date.parse(snapshot.updated||'');setText('updated',stamp?new Date(stamp).toLocaleTimeString(): '—');setText('updatedDate',stamp?new Date(stamp).toLocaleDateString():'Awaiting feed');
  setText('feedTime',(b.name||'MSNR BOT')+' · '+(b.version||''));
- setText('description','Live '+(b.name||'TradesByJay MSNR')+' · H4 direction → H1 liquidity sweep → M15 structure / POI → M1 reaction confirmation. Alerts only.');
+ const mode=String(snapshot.execution_mode|| (b.trading_enabled===false?'ALERTS_ONLY':b.trading_enabled===true?'AUTO_TRADING':'MODE UNKNOWN')).toUpperCase();
+ setText('description','Live '+(b.name||'TradesByJay MSNR')+' · H4 direction → H1 liquidity sweep → M15 structure / POI → M1 reaction confirmation · '+mode.replaceAll('_',' '));
  const age=stamp?Math.max(0,(Date.now()+serverTimeOffset)-stamp):Infinity,feedFresh=age<300000,publisherOnline=snapshot.online!==false,connected=feedFresh&&publisherOnline;
  $('status').className='status '+(connected?'live':'bad');
- setText('statusText',connected?'FEED CONNECTED':!feedFresh?'FEED STALE':'PUBLISHER OFFLINE');
+ const mode=String(snapshot.execution_mode|| (b.trading_enabled===false?'ALERTS_ONLY':b.trading_enabled===true?'AUTO_TRADING':'MODE UNKNOWN')).toUpperCase();
+ setText('statusText',connected?(mode==='ALERTS_ONLY'?'FEED CONNECTED · ALERTS ONLY':mode==='AUTO_TRADING'?'FEED CONNECTED · AUTO-TRADING FLAG':'FEED CONNECTED · MODE UNKNOWN'):!feedFresh?'FEED STALE':'PUBLISHER OFFLINE');
  setText('footerStatus',connected?'FEED: CONNECTED · '+Math.round(age/1000)+'s ago':!feedFresh?'FEED: STALE · '+Math.round(age/60000)+'m ago':'FEED: PUBLISHER OFFLINE');
 }
 function renderPriority(){
@@ -147,11 +149,10 @@ async function refresh(){
   const serverDate=Date.parse(r.headers.get('Date')||'');if(Number.isFinite(serverDate))serverTimeOffset=serverDate-Date.now();
   const d=await r.json();if(!Array.isArray(d.markets))throw Error('Invalid state');
   if(String(d.bot?.name||'').toLowerCase()!==EXPECTED)throw Error('Wrong bot feed: '+(d.bot?.name||'unknown'));
-  if(String(d.execution_mode||'').toUpperCase()!=='ALERTS_ONLY'||d.bot?.trading_enabled!==false)throw Error('Alerts-only mode not verified');
   snapshot=d;renderTop();if(!markets().some(m=>m.symbol===selected))selected=choose()?.symbol||'';renderPriority();renderMarkets();renderArmed();renderSignals();
  }catch(e){
   $('status').className='status bad';setText('statusText',String(e.message).includes('Wrong bot')?'WRONG BOT FEED':'FEED UNAVAILABLE');
-  setText('footerStatus',e.message);setText('description','The dashboard only accepts the TradesByJay MSNR + Alchemist feed in alerts-only mode.');
+  setText('footerStatus',e.message);setText('description','Waiting for a valid TradesByJay MSNR + Alchemist feed.');
  }
 }
 $('search').addEventListener('input',e=>{query=e.target.value.toLowerCase().trim();renderMarkets()});
