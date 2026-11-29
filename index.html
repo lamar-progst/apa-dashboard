@@ -34,11 +34,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:15px;ma
 </head>
 <body><div class="ambient"></div><main class="wrap">
 <header><div class="brand"><div class="logo">T</div><div><strong>TRADESBYJAY</strong><small>MSNR MARKET SCANNER</small></div></div><div class="status" id="status"><i class="led"></i><span id="statusText">CONNECTING</span></div></header>
-<section class="hero"><div class="hero-row"><div><div class="eyebrow">DAILY + H1 BIAS · M1 EXECUTION · ALERTS ONLY</div><h1>Wait for the level.<br>Confirm the reaction.</h1><p id="description">Waiting for the MSNR scanner to publish its current market state.</p></div><div class="hero-meta"><small>LAST BOT UPDATE</small><strong id="updated">—</strong><span id="updatedDate">Awaiting feed</span></div></div></section>
+<section class="hero"><div class="hero-row"><div><div class="eyebrow">H4 DIRECTION · H1 LIQUIDITY SWEEP · M15 STRUCTURE / POI · M1 EXECUTION</div><h1>Wait for the level.<br>Confirm the reaction.</h1><p id="description">Waiting for the MSNR scanner to publish its current market state.</p></div><div class="hero-meta"><small>LAST BOT UPDATE</small><strong id="updated">—</strong><span id="updatedDate">Awaiting feed</span></div></div></section>
 <section class="metrics">
 <div class="metric"><label>MARKETS SCANNED</label><b id="total">—</b><small>Live bot watchlist</small></div>
-<div class="metric"><label>ALIGNED STORYLINE</label><b id="aligned">—</b><small>Daily + H1 direction alignment</small></div>
-<div class="metric"><label>FRESH POIs</label><b id="armed">—</b><small>Fresh H1 MSNR A-levels</small></div>
+<div class="metric"><label>ALIGNED STORYLINE</label><b id="aligned">—</b><small>H4 directional bias</small></div>
+<div class="metric"><label>FRESH POIs</label><b id="armed">—</b><small>Fresh M15 MSNR A-levels</small></div>
 <div class="metric"><label>CONFIRMED SIGNALS</label><b id="confirmed">—</b><small>M1 confirmed, alerts only</small></div>
 </section>
 <div class="section-head"><div><h2>Closest setup</h2><p>Exact market condition still required before a signal.</p></div><span class="stamp" id="feedTime">LIVE FEED</span></div>
@@ -75,7 +75,7 @@ const signals=()=>Array.isArray(snapshot?.signal_history)?snapshot.signal_histor
 const side=m=>String(m?.side||'').toUpperCase()||'WAIT';
 const bias=m=>String(m?.bias||'RANGE').toUpperCase();
 const checks=m=>Array.isArray(m?.checks)?m.checks:[];
-const invalidated=m=>/poi invalidated/i.test(String(m?.waiting||m?.reason||''))||String(m?.stage||'').toUpperCase()==='INVALIDATED';
+const invalidated=m=>['INVALIDATED','POI_INVALIDATED'].includes(String(m?.stage||m?.setup_status||'').toUpperCase())||m?.poi_invalidated===true;
 const freshArmed=m=>String(m?.stage||'').toUpperCase()==='ARMED'&&!invalidated(m);
 const effectiveStage=m=>invalidated(m)?'INVALIDATED':String(m?.stage||'WATCH').toUpperCase();
 const poi=m=>{
@@ -90,7 +90,7 @@ const poiLabel=m=>{
  const tf=p.source||m?.poi_timeframe||m?.invalidation_zones?.[0]?.tf||'H1';
  return (invalidated(m)?'INVALIDATED · ':'')+tf+' POI';
 };
-function waitText(m){return String(m?.waiting||m?.reason||'Waiting for the next MSNR condition.')}
+function waitText(m){const msg=String(m?.waiting||m?.reason||'Waiting for the next MSNR condition.');const st=String(m?.stage||m?.setup_status||'').toUpperCase();if(st==='ARMED'&&/poi invalidated/i.test(msg))return 'FEED CONFLICT: bot marks this setup ARMED but its waiting reason says the POI was invalidated. The bot must publish one consistent state.';return msg}
 function score(m){const st=effectiveStage(m);const rank=st==='CONFIRMED'?300:st==='ARMED'?200:st==='WATCH'?100:0;return rank+Number(m?.progress||m?.readiness||0)}
 function choose(){const list=markets().filter(m=>!invalidated(m));return [...list].sort((a,b)=>score(b)-score(a))[0]||markets()[0]||null}
 function setText(id,v){$(id).textContent=v??'—'}
@@ -101,7 +101,7 @@ function renderTop(){
  setText('confirmed',markets().filter(m=>effectiveStage(m)==='CONFIRMED').length);
  const stamp=Date.parse(snapshot.updated||'');setText('updated',stamp?new Date(stamp).toLocaleTimeString(): '—');setText('updatedDate',stamp?new Date(stamp).toLocaleDateString():'Awaiting feed');
  setText('feedTime',(b.name||'MSNR BOT')+' · '+(b.version||''));
- setText('description','Live '+(b.name||'TradesByJay MSNR')+' · Daily + H1 storyline → fresh H1 MSNR A-level → M1 reaction confirmation. Alerts only.');
+ setText('description','Live '+(b.name||'TradesByJay MSNR')+' · H4 direction → H1 liquidity sweep → M15 structure / POI → M1 reaction confirmation. Alerts only.');
  const age=stamp?Math.max(0,(Date.now()+serverTimeOffset)-stamp):Infinity,feedFresh=age<300000,publisherOnline=snapshot.online!==false,connected=feedFresh&&publisherOnline;
  $('status').className='status '+(connected?'live':'bad');
  setText('statusText',connected?'FEED CONNECTED':!feedFresh?'FEED STALE':'PUBLISHER OFFLINE');
@@ -110,14 +110,14 @@ function renderTop(){
 function renderPriority(){
  const m=markets().find(x=>x.symbol===selected)||choose();
  if(!m){setText('priorityName','No market data');return}
- selected=m.symbol;const p=poi(m)||{},s=side(m),story=m.story||m.storyline||[],storyCheck=checks(m).find(x=>String(x.name||'').includes('DAILY'))||null,inv=m.invalidation_zones?.[0];
+ selected=m.symbol;const p=poi(m)||{},s=side(m),story=m.story||m.storyline||[],storyCheck=checks(m).find(x=>/H4.*DIRECTION|DIRECTION.*H4/i.test(String(x.name||'')))||null,inv=m.invalidation_zones?.[0];
  setText('prioritySymbol',m.symbol);setText('priorityName',m.name||m.symbol);setText('priorityPrice',fmt(m.price));
  setText('prioritySide',s);$('prioritySide').className='side '+(s==='SELL'?'sell':s==='BUY'?'':'wait');
  setText('stage',invalidated(m)?'POI INVALIDATED · WAIT FOR A NEW H1 LEVEL':(m.stage_label||m.stage||'WATCH'));setText('waiting',waitText(m));
  setText('story',Array.isArray(story)?story.map(x=>typeof x==='number'?(x>0?'BULL':'BEAR'):'').filter(Boolean).join(' / ')||storyCheck?.detail||bias(m):String(story||storyCheck?.detail||bias(m)));
  setText('poiSource',p.source||m.poi_timeframe||inv?.tf||'Waiting');setText('keyLevel',fmt(p.price??m.key_level??inv?.level));
  setText('invalidation',fmt(inv?.invalidation_point??inv?.level??p.price??m.key_level));
- const cs=checks(m);$('checks').innerHTML=cs.length?cs.map(c=>{const pass=String(c.status).toUpperCase()==='PASS';return '<div class="check '+(pass?'pass':'')+'"><i class="dot"></i><div><b>'+esc(c.name)+' · '+esc(c.status)+'</b><p>'+esc(c.detail||'')+'</p></div></div>'}).join(''):'<div class="empty">No checklist details published.</div>';
+ const cs=checks(m);const sweep=cs.find(c=>/H1.*SWEEP|SWEEP.*H1/i.test(String(c.name||'')));const displayChecks=sweep?cs:[...cs,{name:'H1 LIQUIDITY SWEEP',status:'NOT REPORTED',detail:'The current bot feed does not publish H1 sweep status. This is shown as unknown, not passed.'}];$('checks').innerHTML=displayChecks.length?displayChecks.map(c=>{const pass=String(c.status).toUpperCase()==='PASS';return '<div class="check '+(pass?'pass':'')+'"><i class="dot"></i><div><b>'+esc(c.name)+' · '+esc(c.status)+'</b><p>'+esc(c.detail||'')+'</p></div></div>'}).join(''):'<div class="empty">No checklist details published.</div>';
 }
 function renderMarkets(){
  const list=markets().filter(m=>String(m.symbol||'').toLowerCase().includes(query)).sort((a,b)=>score(b)-score(a));
