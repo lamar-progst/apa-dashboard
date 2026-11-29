@@ -98,7 +98,7 @@ function renderTop(){
 function renderPriority(){
  const m=markets().find(x=>x.symbol===selected)||choose();
  if(!m){setText('priorityName','No market data');return}
- selected=m.symbol;const p=poi(m)||{},s=side(m),story=m.story||m.storyline||[],storyCheck=checks(m).find(x=>String(x.name||'').includes('DAILY'))||null,inv=(m.invalidation_zones||[])[0]||{};
+ selected=m.symbol;const p=poi(m)||{},s=side(m),story=m.story||m.storyline||[],storyCheck=checks(m).find(x=>String(x.name||'').includes('DAILY'))||null;
  setText('prioritySymbol',m.symbol);setText('priorityName',m.name||m.symbol);setText('priorityPrice',fmt(m.price));
  setText('prioritySide',s);$('prioritySide').className='side '+(s==='SELL'?'sell':s==='BUY'?'':'wait');
  setText('stage',invalidated(m)?'POI INVALIDATED · WAIT FOR A NEW H1 LEVEL':(m.stage_label||m.stage||'WATCH'));setText('waiting',waitText(m));
