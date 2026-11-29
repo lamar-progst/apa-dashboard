@@ -34,11 +34,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:15px;ma
 </head>
 <body><div class="ambient"></div><main class="wrap">
 <header><div class="brand"><div class="logo">T</div><div><strong>TRADESBYJAY</strong><small>MSNR MARKET SCANNER</small></div></div><div class="status" id="status"><i class="led"></i><span id="statusText">CONNECTING</span></div></header>
-<section class="hero"><div class="hero-row"><div><div class="eyebrow">MSNR · M1 EXECUTION · ALERTS ONLY</div><h1>Wait for the level.<br>Confirm the reaction.</h1><p id="description">Waiting for the MSNR scanner to publish its current market state.</p></div><div class="hero-meta"><small>LAST BOT UPDATE</small><strong id="updated">—</strong><span id="updatedDate">Awaiting feed</span></div></div></section>
+<section class="hero"><div class="hero-row"><div><div class="eyebrow">DAILY + H1 BIAS · M1 EXECUTION · ALERTS ONLY</div><h1>Wait for the level.<br>Confirm the reaction.</h1><p id="description">Waiting for the MSNR scanner to publish its current market state.</p></div><div class="hero-meta"><small>LAST BOT UPDATE</small><strong id="updated">—</strong><span id="updatedDate">Awaiting feed</span></div></div></section>
 <section class="metrics">
-<div class="metric"><label>MARKETS SCANNED</label><b id="total">—</b><small>Active watchlist</small></div>
-<div class="metric"><label>ALIGNED STORYLINE</label><b id="aligned">—</b><small>Monthly / Weekly / Daily</small></div>
-<div class="metric"><label>FRESH POIs</label><b id="armed">—</b><small>H4 / H1 A-levels</small></div>
+<div class="metric"><label>MARKETS SCANNED</label><b id="total">—</b><small>Live bot watchlist</small></div>
+<div class="metric"><label>ALIGNED STORYLINE</label><b id="aligned">—</b><small>Daily + H1 direction alignment</small></div>
+<div class="metric"><label>FRESH POIs</label><b id="armed">—</b><small>Fresh H1 MSNR A-levels</small></div>
 <div class="metric"><label>CONFIRMED SIGNALS</label><b id="confirmed">—</b><small>M1 confirmed, alerts only</small></div>
 </section>
 <div class="section-head"><div><h2>Closest setup</h2><p>Exact market condition still required before a signal.</p></div><span class="stamp" id="feedTime">LIVE FEED</span></div>
@@ -87,7 +87,7 @@ function renderTop(){
  setText('confirmed',s.confirmed??markets().filter(m=>m.stage==='CONFIRMED').length);
  const stamp=Date.parse(snapshot.updated||'');setText('updated',stamp?new Date(stamp).toLocaleTimeString(): '—');setText('updatedDate',stamp?new Date(stamp).toLocaleDateString():'Awaiting feed');
  setText('feedTime',(b.name||'MSNR BOT')+' · '+(b.version||''));
- setText('description','Live '+(b.name||'TradesByJay MSNR')+' · Monthly / Weekly / Daily storyline → fresh H4/H1 MSNR A-level → M1 reaction confirmation. Alerts only.');
+ setText('description','Live '+(b.name||'TradesByJay MSNR')+' · Daily + H1 storyline → fresh H1 MSNR A-level → M1 reaction confirmation. Alerts only.');
  const age=stamp?Date.now()-stamp:Infinity,online=snapshot.online!==false&&age<120000;
  $('status').className='status '+(online?'live':'bad');setText('statusText',online?'SCANNER LIVE':age>=120000?'FEED STALE':'SCANNER OFFLINE');
  setText('footerStatus',online?'FEED: LIVE':'FEED: CHECK CONNECTION');
@@ -95,7 +95,7 @@ function renderTop(){
 function renderPriority(){
  const m=markets().find(x=>x.symbol===selected)||choose();
  if(!m){setText('priorityName','No market data');return}
- selected=m.symbol;const p=poi(m)||{},s=side(m),story=m.story||m.storyline||[],storyCheck=checks(m).find(x=>String(x.name||'').includes('MONTHLY'))||null,inv=(m.invalidation_zones||[])[0]||{};
+ selected=m.symbol;const p=poi(m)||{},s=side(m),story=m.story||m.storyline||[],storyCheck=checks(m).find(x=>String(x.name||'').includes('DAILY'))||null,inv=(m.invalidation_zones||[])[0]||{};
  setText('prioritySymbol',m.symbol);setText('priorityName',m.name||m.symbol);setText('priorityPrice',fmt(m.price));
  setText('prioritySide',s);$('prioritySide').className='side '+(s==='SELL'?'sell':s==='BUY'?'':'wait');
  setText('stage',m.stage_label||m.stage||'WATCH');setText('waiting',waitText(m));
