@@ -102,9 +102,10 @@ function renderTop(){
  const stamp=Date.parse(snapshot.updated||'');setText('updated',stamp?new Date(stamp).toLocaleTimeString(): '—');setText('updatedDate',stamp?new Date(stamp).toLocaleDateString():'Awaiting feed');
  setText('feedTime',(b.name||'MSNR BOT')+' · '+(b.version||''));
  setText('description','Live '+(b.name||'TradesByJay MSNR')+' · Daily + H1 storyline → fresh H1 MSNR A-level → M1 reaction confirmation. Alerts only.');
- const age=stamp?Date.now()-stamp:Infinity,online=snapshot.online!==false&&age<300000;
- $('status').className='status '+(online?'live':'bad');setText('statusText',online?'SCANNER LIVE':age>=300000?'FEED STALE':'SCANNER OFFLINE');
- setText('footerStatus',online?'FEED: LIVE':'FEED: CHECK CONNECTION');
+ const age=stamp?Math.max(0,Date.now()-stamp):Infinity,feedFresh=age<300000,publisherOnline=snapshot.online!==false,connected=feedFresh&&publisherOnline;
+ $('status').className='status '+(connected?'live':'bad');
+ setText('statusText',connected?'FEED CONNECTED':!feedFresh?'FEED STALE':'PUBLISHER OFFLINE');
+ setText('footerStatus',connected?'FEED: CONNECTED · '+Math.round(age/1000)+'s ago':!feedFresh?'FEED: STALE · '+Math.round(age/60000)+'m ago':'FEED: PUBLISHER OFFLINE');
 }
 function renderPriority(){
  const m=markets().find(x=>x.symbol===selected)||choose();
