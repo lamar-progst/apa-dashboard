@@ -13,7 +13,7 @@ The browser reads `state.json` from this repository. The local MT5 bot publishes
 ## MT5 bot
 See [bot/README.md](bot/README.md) for installation, configuration, dashboard connection, and Telegram alerts.
 
-The strategy is higher-timeframe support/resistance (H1 or H4) with 5-minute displacement Fair Value Gap entries. The public website does not contain MT5 credentials or private bot tokens.
+The active TradesByJay MSNR + Alchemist scanner uses Daily direction + H1 alignment, fresh H1 MSNR body-close POIs, and M1 rejection/CHoCH confirmation. It runs in ALERTS ONLY mode; automated order execution is disabled. The dashboard reads the bot's public `state.json` snapshot and does not contain MT5 credentials or private bot tokens.
 
 ## Supabase configuration
 The existing Supabase project hosts access-request handling and TradesByJay chat.
