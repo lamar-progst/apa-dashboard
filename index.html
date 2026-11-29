@@ -74,6 +74,8 @@ const num=v=>Number.isFinite(Number(v))?Number(v):null;
 const fmt=v=>{const n=num(v);return n===null?'—':n.toLocaleString(undefined,{maximumFractionDigits:5})};
 const markets=()=>Array.isArray(snapshot?.markets)?snapshot.markets:[];
 const signals=()=>Array.isArray(snapshot?.signal_history)?snapshot.signal_history:Array.isArray(snapshot?.signals)?snapshot.signals:[];
+const latestSignal=m=>signals().filter(s=>s.symbol===m?.symbol).sort((a,b)=>Date.parse(b.time||0)-Date.parse(a.time||0))[0]||null;
+const signalLabel=s=>{if(!s)return '';const result=String(s.result||'').toUpperCase();if(result==='TP')return 'SIGNAL FIRED · TAKE PROFIT HIT';if(result==='SL')return 'SIGNAL FIRED · STOP LOSS HIT';if(result==='OPEN')return 'SIGNAL FIRED · OPEN';return 'SIGNAL FIRED · '+String(s.status||'CONFIRMED').toUpperCase()};
 const side=m=>String(m?.side||'').toUpperCase()||'WAIT';
 const bias=m=>String(m?.bias||'RANGE').toUpperCase();
 const checks=m=>Array.isArray(m?.checks)?m.checks:[];
@@ -94,13 +96,13 @@ const poiLabel=m=>{
 };
 function waitText(m){const msg=String(m?.waiting||m?.reason||'Waiting for the next MSNR condition.');const st=String(m?.stage||m?.setup_status||'').toUpperCase();if(st==='ARMED'&&/poi invalidated/i.test(msg))return 'FEED CONFLICT: bot marks this setup ARMED but its waiting reason says the POI was invalidated. The bot must publish one consistent state.';return msg}
 function score(m){const st=effectiveStage(m);const rank=st==='CONFIRMED'?300:st==='ARMED'?200:st==='WATCH'?100:0;const readiness=Number(m?.readiness??m?.progress??0);const level=num(m?.key_level??m?.sr_level??m?.poi?.price);const price=num(m?.price);const distance=level!==null&&price!==null&&price!==0?Math.abs(price-level)/Math.abs(price):1;return rank+readiness-distance*10}
-function choose(){const list=markets().filter(m=>!invalidated(m)&&['ARMED','CONFIRMED','WATCH'].includes(effectiveStage(m)));return [...list].sort((a,b)=>score(b)-score(a))[0]||markets().find(m=>!invalidated(m))||null}
+function choose(){const signaled=new Set(signals().filter(s=>s.entered===true&&Date.now()-Date.parse(s.time||0)<60*60*1000).map(s=>s.symbol));const list=markets().filter(m=>!invalidated(m)&&!signaled.has(m.symbol)&&['ARMED','CONFIRMED','WATCH'].includes(effectiveStage(m)));return [...list].sort((a,b)=>score(b)-score(a))[0]||markets().find(m=>!invalidated(m)&&!signaled.has(m.symbol))||markets().find(m=>!invalidated(m))||null}
 function setText(id,v){$(id).textContent=v??'—'}
 function renderTop(){
  const s=snapshot.scanner||{},a=s.account||snapshot.account||{},b=snapshot.bot||{};
  setText('total',s.total??markets().length);setText('aligned',(Number(s.bullish||0)+Number(s.bearish||0)));
  setText('armed',markets().filter(freshArmed).length);
- setText('confirmed',markets().filter(m=>effectiveStage(m)==='CONFIRMED').length);
+ setText('confirmed',signals().filter(x=>String(x.status||'').toUpperCase()==='CONFIRMED').length);
  const stamp=Date.parse(snapshot.updated||'');setText('updated',stamp?new Date(stamp).toLocaleTimeString(): '—');setText('updatedDate',stamp?new Date(stamp).toLocaleDateString():'Awaiting feed');
  setText('feedTime',(b.name||'MSNR BOT')+' · '+(b.version||''));
  setText('description','Live '+(b.name||'TradesByJay MSNR')+' · H4 direction → H1 liquidity sweep → M15 structure / POI → M1 reaction confirmation. Alerts only.');
@@ -115,7 +117,7 @@ function renderPriority(){
  selected=m.symbol;const p=poi(m)||{},s=side(m),story=m.story||m.storyline||[],storyCheck=checks(m).find(x=>/H4.*DIRECTION|DIRECTION.*H4/i.test(String(x.name||'')))||null,inv=m.invalidation_zones?.[0];
  setText('prioritySymbol',m.symbol);setText('priorityName',m.name||m.symbol);setText('priorityPrice',fmt(m.price));
  setText('prioritySide',s);$('prioritySide').className='side '+(s==='SELL'?'sell':s==='BUY'?'':'wait');
- setText('stage',invalidated(m)?'POI INVALIDATED · WAIT FOR A NEW M15 LEVEL':(String(m.stage||m.setup_status||'').toUpperCase()==='ARMED'?'ARMED · '+(m.stage_label||'Fresh M15 POI identified'):(m.stage_label||m.stage||'WATCH')));setText('waiting',waitText(m));
+ const sig=latestSignal(m);setText('stage',sig?signalLabel(sig):(invalidated(m)?'POI INVALIDATED · WAIT FOR A NEW M15 LEVEL':(String(m.stage||m.setup_status||'').toUpperCase()==='ARMED'?'ARMED · '+(m.stage_label||'Fresh M15 POI identified'):(m.stage_label||m.stage||'WATCH'))));setText('waiting',sig?'Latest signal: '+sig.side+' at '+fmt(sig.entry)+' · '+(sig.result||sig.status||'CONFIRMED')+' · '+new Date(sig.time).toLocaleString():waitText(m));
  setText('story',Array.isArray(story)?story.map(x=>typeof x==='number'?(x>0?'BULL':'BEAR'):'').filter(Boolean).join(' / ')||storyCheck?.detail||bias(m):String(story||storyCheck?.detail||bias(m)));
  setText('poiSource',p.source||m.poi_timeframe||inv?.tf||'Waiting');setText('keyLevel',fmt(p.price??m.key_level??inv?.level));
  setText('invalidation',fmt(inv?.invalidation_point??inv?.level??p.price??m.key_level));setText('readiness',fmt(m.readiness??m.progress)+'%');
@@ -123,7 +125,7 @@ function renderPriority(){
 }
 function renderMarkets(){
  const list=markets().filter(m=>String(m.symbol||'').toLowerCase().includes(query)).sort((a,b)=>score(b)-score(a));
- $('markets').innerHTML=list.length?list.map(m=>{const s=side(m),st=effectiveStage(m),cls=st==='CONFIRMED'?'confirmed':st==='ARMED'?'armed':st==='INVALIDATED'?'invalidated':'';return '<article class="market '+(m.symbol===selected?'selected':'')+'" data-symbol="'+esc(m.symbol)+'"><div class="market-head"><b>'+esc(m.symbol)+'</b><span class="tag '+cls+'">'+esc(st==='INVALIDATED'?'POI INVALIDATED':(st==='ARMED'?'ARMED':(m.stage_label||st)))+'</span></div><div class="market-price">'+fmt(m.price)+'</div><div class="market-foot"><span>'+esc(s)+' · '+esc(bias(m))+'</span><span>'+esc(poiLabel(m))+'</span></div><div class="wait">'+esc(waitText(m))+'</div></article>'}).join(''):'<div class="empty">No matching markets.</div>';
+ $('markets').innerHTML=list.length?list.map(m=>{const s=side(m),st=effectiveStage(m),cls=st==='CONFIRMED'?'confirmed':st==='ARMED'?'armed':st==='INVALIDATED'?'invalidated':'';const sig=latestSignal(m);const stateLabel=sig?signalLabel(sig):(st==='INVALIDATED'?'POI INVALIDATED':(st==='ARMED'?'ARMED':(m.stage_label||st)));return '<article class="market '+(m.symbol===selected?'selected':'')+'" data-symbol="'+esc(m.symbol)+'"><div class="market-head"><b>'+esc(m.symbol)+'</b><span class="tag '+(sig?'confirmed':cls)+'">'+esc(stateLabel)+'</span></div><div class="market-price">'+fmt(m.price)+'</div><div class="market-foot"><span>'+esc(s)+' · '+esc(bias(m))+'</span><span>'+esc(poiLabel(m))+'</span></div><div class="wait">'+esc(sig?('Signal '+sig.side+' · entry '+fmt(sig.entry)+' · '+(sig.result||sig.status||'CONFIRMED')):waitText(m))+'</div></article>'}).join(''):'<div class="empty">No matching markets.</div>';
  document.querySelectorAll('.market').forEach(el=>el.addEventListener('click',()=>{selected=el.dataset.symbol;renderPriority();renderMarkets()}));
 }
 function renderArmed(){
