@@ -25,7 +25,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:15px;ma
 .checks{display:grid;gap:8px}.check{display:flex;gap:10px;align-items:start;padding:11px 12px;background:#0b1525;border:1px solid #20324b;border-radius:12px}.check .dot{width:8px;height:8px;border-radius:50%;background:var(--amber);margin-top:4px;flex:none}.check.pass .dot{background:var(--green);box-shadow:0 0 10px #52e0ae66}.check b{font-size:10px}.check p{margin:4px 0 0;color:#91a4bf;font-size:9px;line-height:1.5}
 .search{width:100%;max-width:290px;background:#0a1423;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none;font-size:11px}.search:focus{border-color:#5594ff;box-shadow:0 0 0 3px #5594ff18}
 .market-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.market{padding:13px;border:1px solid #22344e;border-radius:13px;background:#0c1728;cursor:pointer;transition:.2s}.market:hover,.market.selected{border-color:#5594ff;transform:translateY(-2px);box-shadow:0 8px 25px #2e79ff18}.market-head{display:flex;justify-content:space-between;gap:6px;align-items:center}.market-head b{font-size:10px}.tag{font:8px ui-monospace,monospace;padding:4px 6px;border-radius:99px;background:#1b2a40;color:#9bb0ca;white-space:nowrap}.tag.confirmed{background:#12382f;color:#72e7bb}.tag.armed{background:#172f55;color:#9dc0ff}.tag.invalidated{background:#42202a;color:#ff9bad}.market-price{font:13px ui-monospace,monospace;margin:12px 0 7px}.market-foot{display:flex;justify-content:space-between;gap:6px;color:#8399b5;font:8px ui-monospace,monospace}.wait{font-size:9px;color:#91a4bf;line-height:1.5;margin-top:9px;min-height:27px}
-.signal-list{display:grid;gap:8px}.signal{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;border:1px solid #22344e;border-radius:11px;background:#0b1525}.signal b{font-size:10px}.signal small{display:block;color:#8da2bd;font:8px ui-monospace,monospace;margin-top:5px}.result{font:8px ui-monospace,monospace;color:#a9bad0}.empty{grid-column:1/-1;text-align:center;padding:22px;border:1px dashed #2b405e;border-radius:12px;color:#8da2bd;font-size:10px}
+.armed-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.armed-card{padding:13px;border:1px solid #315b8d;border-radius:13px;background:linear-gradient(145deg,#122744,#0c192b);cursor:pointer}.armed-card:hover{border-color:#68a7ff;transform:translateY(-1px)}.armed-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.armed-card b{font-size:11px}.armed-card p{font-size:9px;color:#a9bdd6;line-height:1.5;margin:8px 0 0}.armed-tag{font:8px ui-monospace,monospace;padding:4px 7px;border-radius:99px;background:#123a31;color:#7ce9bd}.armed-tag.conflict{background:#49351d;color:#ffd08a}.signal-list{display:grid;gap:8px}.signal{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;border:1px solid #22344e;border-radius:11px;background:#0b1525}.signal b{font-size:10px}.signal small{display:block;color:#8da2bd;font:8px ui-monospace,monospace;margin-top:5px}.result{font:8px ui-monospace,monospace;color:#a9bad0}.empty{grid-column:1/-1;text-align:center;padding:22px;border:1px dashed #2b405e;border-radius:12px;color:#8da2bd;font-size:10px}
 .footer{margin-top:24px;padding-top:14px;border-top:1px solid #203149;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#748aa7;font:8px ui-monospace,monospace}
 @media(max-width:850px){.grid{grid-template-columns:1fr}.market-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.wrap{padding:15px 11px 30px}.hero{padding:22px 19px}.hero-row{align-items:flex-start;flex-direction:column}.hero-meta{text-align:left}.metrics{grid-template-columns:repeat(2,1fr);gap:8px}.metric{padding:13px}.metric b{font-size:24px}.levels{grid-template-columns:1fr 1fr}.market-list{grid-template-columns:1fr}.section-head{align-items:flex-start;flex-direction:column}.search{max-width:none;width:100%}.pair{font-size:23px}.price{font-size:17px}}
@@ -59,6 +59,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:15px;ma
 </section>
 <div class="section-head"><div><h2>Markets</h2><p>Choose a market to inspect its current setup state.</p></div><input class="search" id="search" placeholder="Search markets…"></div>
 <section class="panel"><div class="market-list" id="markets"><div class="empty">Waiting for the active MSNR bot.</div></div></section>
+<div class="section-head"><div><h2>Armed setups</h2><p>Every market the bot currently reports as ARMED. Select one to inspect it.</p></div><span class="stamp" id="armedCount">0 ARMED</span></div><section class="panel"><div class="armed-list" id="armedSetups"><div class="empty">Waiting for armed setups.</div></div></section>
 <div class="section-head"><div><h2>Recent signals</h2><p>Confirmed alerts and their latest tracked result.</p></div></div>
 <section class="panel"><div class="signal-list" id="signals"><div class="empty">No confirmed signals published.</div></div></section>
 <footer class="footer"><span>TRADESBYJAY · MSNR REPLACEMENT ENGINE</span><span>NO AUTO-TRADING · CLOSED-CANDLE DATA</span><span id="footerStatus">FEED: WAITING</span></footer>
@@ -113,7 +114,7 @@ function renderPriority(){
  selected=m.symbol;const p=poi(m)||{},s=side(m),story=m.story||m.storyline||[],storyCheck=checks(m).find(x=>/H4.*DIRECTION|DIRECTION.*H4/i.test(String(x.name||'')))||null,inv=m.invalidation_zones?.[0];
  setText('prioritySymbol',m.symbol);setText('priorityName',m.name||m.symbol);setText('priorityPrice',fmt(m.price));
  setText('prioritySide',s);$('prioritySide').className='side '+(s==='SELL'?'sell':s==='BUY'?'':'wait');
- setText('stage',invalidated(m)?'POI INVALIDATED · WAIT FOR A NEW H1 LEVEL':(m.stage_label||m.stage||'WATCH'));setText('waiting',waitText(m));
+ setText('stage',invalidated(m)?'POI INVALIDATED · WAIT FOR A NEW M15 LEVEL':(String(m.stage||m.setup_status||'').toUpperCase()==='ARMED'?'ARMED · '+(m.stage_label||'Fresh M15 POI identified'):(m.stage_label||m.stage||'WATCH')));setText('waiting',waitText(m));
  setText('story',Array.isArray(story)?story.map(x=>typeof x==='number'?(x>0?'BULL':'BEAR'):'').filter(Boolean).join(' / ')||storyCheck?.detail||bias(m):String(story||storyCheck?.detail||bias(m)));
  setText('poiSource',p.source||m.poi_timeframe||inv?.tf||'Waiting');setText('keyLevel',fmt(p.price??m.key_level??inv?.level));
  setText('invalidation',fmt(inv?.invalidation_point??inv?.level??p.price??m.key_level));
@@ -121,8 +122,17 @@ function renderPriority(){
 }
 function renderMarkets(){
  const list=markets().filter(m=>String(m.symbol||'').toLowerCase().includes(query)).sort((a,b)=>score(b)-score(a));
- $('markets').innerHTML=list.length?list.map(m=>{const s=side(m),st=effectiveStage(m),cls=st==='CONFIRMED'?'confirmed':st==='ARMED'?'armed':st==='INVALIDATED'?'invalidated':'';return '<article class="market '+(m.symbol===selected?'selected':'')+'" data-symbol="'+esc(m.symbol)+'"><div class="market-head"><b>'+esc(m.symbol)+'</b><span class="tag '+cls+'">'+esc(st==='INVALIDATED'?'POI INVALIDATED':(m.stage_label||st))+'</span></div><div class="market-price">'+fmt(m.price)+'</div><div class="market-foot"><span>'+esc(s)+' · '+esc(bias(m))+'</span><span>'+esc(poiLabel(m))+'</span></div><div class="wait">'+esc(waitText(m))+'</div></article>'}).join(''):'<div class="empty">No matching markets.</div>';
+ $('markets').innerHTML=list.length?list.map(m=>{const s=side(m),st=effectiveStage(m),cls=st==='CONFIRMED'?'confirmed':st==='ARMED'?'armed':st==='INVALIDATED'?'invalidated':'';return '<article class="market '+(m.symbol===selected?'selected':'')+'" data-symbol="'+esc(m.symbol)+'"><div class="market-head"><b>'+esc(m.symbol)+'</b><span class="tag '+cls+'">'+esc(st==='INVALIDATED'?'POI INVALIDATED':(st==='ARMED'?'ARMED':(m.stage_label||st)))+'</span></div><div class="market-price">'+fmt(m.price)+'</div><div class="market-foot"><span>'+esc(s)+' · '+esc(bias(m))+'</span><span>'+esc(poiLabel(m))+'</span></div><div class="wait">'+esc(waitText(m))+'</div></article>'}).join(''):'<div class="empty">No matching markets.</div>';
  document.querySelectorAll('.market').forEach(el=>el.addEventListener('click',()=>{selected=el.dataset.symbol;renderPriority();renderMarkets()}));
+}
+function renderArmed(){
+ const rows=markets().filter(m=>String(m.stage||m.setup_status||'').toUpperCase()==='ARMED');
+ setText('armedCount',rows.length+' ARMED');
+ $('armedSetups').innerHTML=rows.length?rows.map(m=>{
+  const conflict=/poi invalidated/i.test(String(m.waiting||m.reason||''));
+  return '<article class="armed-card" data-armed-symbol="'+esc(m.symbol)+'"><div class="armed-card-top"><b>'+esc(m.symbol)+'</b><span class="armed-tag '+(conflict?'conflict':'')+'">'+(conflict?'STATE CONFLICT':'ARMED')+'</span></div><p>'+esc(m.side||'WAIT')+' · '+esc(m.bias||'RANGE')+'<br>'+esc(waitText(m))+'</p></article>';
+ }).join(''):'<div class="empty">No markets are currently ARMED.</div>';
+ document.querySelectorAll('[data-armed-symbol]').forEach(el=>el.addEventListener('click',()=>{selected=el.dataset.armedSymbol;renderPriority();renderMarkets();window.scrollTo({top:0,behavior:'smooth'})}));
 }
 function renderSignals(){
  const rows=signals().slice(0,8);
@@ -135,7 +145,7 @@ async function refresh(){
   const d=await r.json();if(!Array.isArray(d.markets))throw Error('Invalid state');
   if(String(d.bot?.name||'').toLowerCase()!==EXPECTED)throw Error('Wrong bot feed: '+(d.bot?.name||'unknown'));
   if(String(d.execution_mode||'').toUpperCase()!=='ALERTS_ONLY'||d.bot?.trading_enabled!==false)throw Error('Alerts-only mode not verified');
-  snapshot=d;renderTop();if(!markets().some(m=>m.symbol===selected))selected=choose()?.symbol||'';renderPriority();renderMarkets();renderSignals();
+  snapshot=d;renderTop();if(!markets().some(m=>m.symbol===selected))selected=choose()?.symbol||'';renderPriority();renderMarkets();renderArmed();renderSignals();
  }catch(e){
   $('status').className='status bad';setText('statusText',String(e.message).includes('Wrong bot')?'WRONG BOT FEED':'FEED UNAVAILABLE');
   setText('footerStatus',e.message);setText('description','The dashboard only accepts the TradesByJay MSNR + Alchemist feed in alerts-only mode.');
