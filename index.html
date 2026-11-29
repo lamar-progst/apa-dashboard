@@ -66,7 +66,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:15px;ma
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),FEED='https://raw.githubusercontent.com/lamar-progst/apa-dashboard/main/state.json',EXPECTED='tradesbyjay msnr + alchemist';
-let snapshot=null,selected='',query='';
+let snapshot=null,selected='',query='',serverTimeOffset=0;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number.isFinite(Number(v))?Number(v):null;
 const fmt=v=>{const n=num(v);return n===null?'—':n.toLocaleString(undefined,{maximumFractionDigits:5})};
@@ -102,7 +102,7 @@ function renderTop(){
  const stamp=Date.parse(snapshot.updated||'');setText('updated',stamp?new Date(stamp).toLocaleTimeString(): '—');setText('updatedDate',stamp?new Date(stamp).toLocaleDateString():'Awaiting feed');
  setText('feedTime',(b.name||'MSNR BOT')+' · '+(b.version||''));
  setText('description','Live '+(b.name||'TradesByJay MSNR')+' · Daily + H1 storyline → fresh H1 MSNR A-level → M1 reaction confirmation. Alerts only.');
- const age=stamp?Math.max(0,Date.now()-stamp):Infinity,feedFresh=age<300000,publisherOnline=snapshot.online!==false,connected=feedFresh&&publisherOnline;
+ const age=stamp?Math.max(0,(Date.now()+serverTimeOffset)-stamp):Infinity,feedFresh=age<300000,publisherOnline=snapshot.online!==false,connected=feedFresh&&publisherOnline;
  $('status').className='status '+(connected?'live':'bad');
  setText('statusText',connected?'FEED CONNECTED':!feedFresh?'FEED STALE':'PUBLISHER OFFLINE');
  setText('footerStatus',connected?'FEED: CONNECTED · '+Math.round(age/1000)+'s ago':!feedFresh?'FEED: STALE · '+Math.round(age/60000)+'m ago':'FEED: PUBLISHER OFFLINE');
@@ -131,6 +131,7 @@ function renderSignals(){
 async function refresh(){
  try{
   const r=await fetch(FEED+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
+  const serverDate=Date.parse(r.headers.get('Date')||'');if(Number.isFinite(serverDate))serverTimeOffset=serverDate-Date.now();
   const d=await r.json();if(!Array.isArray(d.markets))throw Error('Invalid state');
   if(String(d.bot?.name||'').toLowerCase()!==EXPECTED)throw Error('Wrong bot feed: '+(d.bot?.name||'unknown'));
   if(String(d.execution_mode||'').toUpperCase()!=='ALERTS_ONLY'||d.bot?.trading_enabled!==false)throw Error('Alerts-only mode not verified');
