@@ -103,7 +103,7 @@ function renderTop(){
  setText('feedTime',(b.name||'MSNR BOT')+' · '+(b.version||''));
  setText('description','Live '+(b.name||'TradesByJay MSNR')+' · Daily + H1 storyline → fresh H1 MSNR A-level → M1 reaction confirmation. Alerts only.');
  const age=stamp?Date.now()-stamp:Infinity,online=snapshot.online!==false&&age<300000;
- $('status').className='status '+(online?'live':'bad');setText('statusText',online?'SCANNER LIVE':age>=120000?'FEED STALE':'SCANNER OFFLINE');
+ $('status').className='status '+(online?'live':'bad');setText('statusText',online?'SCANNER LIVE':age>=300000?'FEED STALE':'SCANNER OFFLINE');
  setText('footerStatus',online?'FEED: LIVE':'FEED: CHECK CONNECTION');
 }
 function renderPriority(){
