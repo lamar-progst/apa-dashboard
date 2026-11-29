@@ -75,10 +75,21 @@ const signals=()=>Array.isArray(snapshot?.signal_history)?snapshot.signal_histor
 const side=m=>String(m?.side||'').toUpperCase()||'WAIT';
 const bias=m=>String(m?.bias||'RANGE').toUpperCase();
 const checks=m=>Array.isArray(m?.checks)?m.checks:[];
-const invalidated=m=>/poi invalidated/i.test(String(m?.waiting||m?.reason||''));
+const invalidated=m=>/poi invalidated/i.test(String(m?.waiting||m?.reason||''))||String(m?.stage||'').toUpperCase()==='INVALIDATED';
 const freshArmed=m=>String(m?.stage||'').toUpperCase()==='ARMED'&&!invalidated(m);
 const effectiveStage=m=>invalidated(m)?'INVALIDATED':String(m?.stage||'WATCH').toUpperCase();
-const poi=m=>m?.poi&&typeof m.poi==='object'?m.poi:null;
+const poi=m=>{
+ if(m?.poi&&typeof m.poi==='object')return m.poi;
+ const inv=m?.invalidation_zones?.[0],price=m?.key_level??m?.sr_level??inv?.level;
+ if(price===undefined||price===null)return null;
+ return {source:m?.poi_timeframe||inv?.tf||'H1',price};
+};
+const poiLabel=m=>{
+ const p=poi(m);
+ if(!p)return 'NO POI';
+ const tf=p.source||m?.poi_timeframe||m?.invalidation_zones?.[0]?.tf||'H1';
+ return (invalidated(m)?'INVALIDATED · ':'')+tf+' POI';
+};
 function waitText(m){return String(m?.waiting||m?.reason||'Waiting for the next MSNR condition.')}
 function score(m){const st=effectiveStage(m);const rank=st==='CONFIRMED'?300:st==='ARMED'?200:st==='WATCH'?100:0;return rank+Number(m?.progress||m?.readiness||0)}
 function choose(){const list=markets().filter(m=>!invalidated(m));return [...list].sort((a,b)=>score(b)-score(a))[0]||markets()[0]||null}
@@ -109,7 +120,7 @@ function renderPriority(){
 }
 function renderMarkets(){
  const list=markets().filter(m=>String(m.symbol||'').toLowerCase().includes(query)).sort((a,b)=>score(b)-score(a));
- $('markets').innerHTML=list.length?list.map(m=>{const s=side(m),st=effectiveStage(m),cls=st==='CONFIRMED'?'confirmed':st==='ARMED'?'armed':st==='INVALIDATED'?'invalidated':'';return '<article class="market '+(m.symbol===selected?'selected':'')+'" data-symbol="'+esc(m.symbol)+'"><div class="market-head"><b>'+esc(m.symbol)+'</b><span class="tag '+cls+'">'+esc(st==='INVALIDATED'?'POI INVALIDATED':(m.stage_label||st))+'</span></div><div class="market-price">'+fmt(m.price)+'</div><div class="market-foot"><span>'+esc(s)+' · '+esc(bias(m))+'</span><span>'+esc(m.poi?.source||m.poi_timeframe||'NO POI')+'</span></div><div class="wait">'+esc(waitText(m))+'</div></article>'}).join(''):'<div class="empty">No matching markets.</div>';
+ $('markets').innerHTML=list.length?list.map(m=>{const s=side(m),st=effectiveStage(m),cls=st==='CONFIRMED'?'confirmed':st==='ARMED'?'armed':st==='INVALIDATED'?'invalidated':'';return '<article class="market '+(m.symbol===selected?'selected':'')+'" data-symbol="'+esc(m.symbol)+'"><div class="market-head"><b>'+esc(m.symbol)+'</b><span class="tag '+cls+'">'+esc(st==='INVALIDATED'?'POI INVALIDATED':(m.stage_label||st))+'</span></div><div class="market-price">'+fmt(m.price)+'</div><div class="market-foot"><span>'+esc(s)+' · '+esc(bias(m))+'</span><span>'+esc(poiLabel(m))+'</span></div><div class="wait">'+esc(waitText(m))+'</div></article>'}).join(''):'<div class="empty">No matching markets.</div>';
  document.querySelectorAll('.market').forEach(el=>el.addEventListener('click',()=>{selected=el.dataset.symbol;renderPriority();renderMarkets()}));
 }
 function renderSignals(){
