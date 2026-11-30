@@ -67,7 +67,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:15px;ma
 </main>
 <script>
 (()=>{'use strict';
-const $=id=>document.getElementById(id),FEED='https://raw.githubusercontent.com/lamar-progst/apa-dashboard/main/state.json',EXPECTED='tradesbyjay msnr + alchemist';
+const $=id=>document.getElementById(id),FEED='https://raw.githubusercontent.com/lamar-progst/apa-dashboard/main/state.json',EXPECTED='tradesbyjay smc';
 let snapshot=null,selected='',query='',serverTimeOffset=0;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number.isFinite(Number(v))?Number(v):null;
