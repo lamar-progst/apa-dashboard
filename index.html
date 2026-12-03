@@ -33,7 +33,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:15px;ma
 </style>
 </head>
 <body><div class="ambient"></div><main class="wrap">
-<header><div class="brand"><div class="logo">T</div><div><strong>TRADESBYJAY</strong><small>MSNR MARKET SCANNER</small></div></div><div class="status" id="status"><i class="led"></i><span id="statusText">CONNECTING</span></div></header>
+<header><div class="brand"><div class="logo">T</div><div><strong>TRADESBYJAY</strong><small>MSNR MARKET SCANNER</small></div></div><a href="funding.html" style="text-decoration:none;color:#dceaff;border:1px solid #34527a;background:#102346;padding:10px 13px;border-radius:99px;font:10px ui-monospace,monospace;letter-spacing:.08em">VIX FUNDING ↗</a><div class="status" id="status"><i class="led"></i><span id="statusText">CONNECTING</span></div></header>
 <section class="hero"><div class="hero-row"><div><div class="eyebrow">H4 DIRECTION · H1 LIQUIDITY SWEEP · M15 STRUCTURE / POI · M1 EXECUTION</div><h1>Wait for the level.<br>Confirm the reaction.</h1><p id="description">Waiting for the MSNR scanner to publish its current market state.</p></div><div class="hero-meta"><small>LAST BOT UPDATE</small><strong id="updated">—</strong><span id="updatedDate">Awaiting feed</span></div></div></section>
 <section class="metrics">
 <div class="metric"><label>MARKETS SCANNED</label><b id="total">—</b><small>Live bot watchlist</small></div>
@@ -109,7 +109,6 @@ function renderTop(){
  setText('description','Live '+(b.name||'TradesByJay MSNR')+' · H4 direction → H1 liquidity sweep → M15 structure / POI → M1 reaction confirmation · '+mode.replaceAll('_',' '));
  const age=stamp?Math.max(0,(Date.now()+serverTimeOffset)-stamp):Infinity,feedFresh=age<300000,publisherOnline=snapshot.online!==false,connected=feedFresh&&publisherOnline;
  $('status').className='status '+(connected?'live':'bad');
- const mode=String(snapshot.execution_mode|| (b.trading_enabled===false?'ALERTS_ONLY':b.trading_enabled===true?'AUTO_TRADING':'MODE UNKNOWN')).toUpperCase();
  setText('statusText',connected?(mode==='ALERTS_ONLY'?'FEED CONNECTED · ALERTS ONLY':mode==='AUTO_TRADING'?'FEED CONNECTED · AUTO-TRADING FLAG':'FEED CONNECTED · MODE UNKNOWN'):!feedFresh?'FEED STALE':'PUBLISHER OFFLINE');
  setText('footerStatus',connected?'FEED: CONNECTED · '+Math.round(age/1000)+'s ago':!feedFresh?'FEED: STALE · '+Math.round(age/60000)+'m ago':'FEED: PUBLISHER OFFLINE');
 }
